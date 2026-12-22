@@ -191,30 +191,8 @@ class Page(unittest.TestCase):
           'Pick vehicle weapons on the weapon wheel.',
           'Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.']
 
-    def test_armed_option(self):
-        r = subprocess.run(['node', '-e', UI_SCRIPT, str(ROOT / 'ui' / 'app.js')], capture_output=True, text=True, timeout=60)
-        self.assertEqual(r.returncode, 0, r.stderr)
 
-    def test_change_review_and_tidy(self):
-        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-        self.assertIn("d.gaArmed !== undefined", app)                 # the box's change handler
-        self.assertIn("el.dataset.gaArmed !== undefined", app)       # routed to onGarage
-        self.assertIn("${a.armed ? ', armed' : ''} (experimental)", app)   # the review line
-        self.assertIn("if (a.armed && (!byId.get(a.model)?.armed || a.standout)) delete a.armed;", app)   # 1.55.0: never a standout
-        self.assertIn("delete a.slotModel; delete a.armed;", app)      # Experimental off
 
-    def test_text_translated(self):
-        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-        for s in self.EN:
-            self.assertIn(s, app)
-            self.assertNotIn('—', s)
-        files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 12)
-        for f in files:
-            d = json.loads(f.read_text(encoding='utf-8'))
-            for s in self.EN:
-                self.assertTrue(d.get(s), (f.name, s))
-                self.assertNotIn('—', d[s])
 
 
 del Synthetic       # its own tests run in test_garage_aircraft_call

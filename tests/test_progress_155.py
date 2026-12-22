@@ -208,21 +208,6 @@ class Contacts(unittest.TestCase):
         self.assertFalse(any(x['id'] == 'd3d89735' for x in PC.read(out)['restore']))
 
 
-class Page(unittest.TestCase):
-    def test_wired_in_and_translated(self):
-        js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        for s in ('${radioPhoneGroup(s)}', 'heistPrep(s)', 'data-act="hp-towers"', 'data-act="ct-pick"', "data-what=\"radio\""):
-            self.assertIn(s, js)
-        app = (ROOT / 'engine' / 'app.py').read_text(encoding='utf-8')
-        self.assertIn("'radio', 'contacts'", app)
-        self.assertIn("('heistPrep', lambda: heistprep.read(b))", app)
-        en = ['Heist prep', 'Radio tracks', 'Phone contacts', 'Radio and phone', 'Cell towers in Hidden Charges',
-              'Rig all {0} towers', 'Rig {0} towers', 'Ready for the finale', 'Plan step {0}', 'Cell towers rigged: {0} of {1}',
-              'Unlock locked music tracks ({0})', 'Taken off the phones by the story:', 'Add a contact this save doesn’t have ({0})']
-        for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
-            d = json.loads(f.read_text(encoding='utf-8'))
-            for s in en:
-                self.assertTrue(d.get(s) and d[s] != s and '—' not in d[s], (f.name, s))
 
 
 if __name__ == '__main__':

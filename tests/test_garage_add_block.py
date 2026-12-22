@@ -106,46 +106,8 @@ class Page(unittest.TestCase):
     def setUpClass(cls):
         cls.js = UI.read_text(encoding='utf-8')
 
-    @unittest.skipUnless(shutil.which('node'), 'Node is not on this computer')
-    def test_the_reason_named(self):
-        out = json.loads(subprocess.run(['node', '-e', NODE, str(UI)], capture_output=True, text=True, check=True).stdout)
-        self.assertEqual(out['limit'][0], 'limit')
-        self.assertIn('The phone lists at most 40 vehicles, and this save has 40 with your picks.', out['limit'][1])
-        self.assertIn('even with spots free', out['limit'][1])
-        self.assertNotIn('No free spot', out['limit'][1])
-        self.assertEqual(out['parking'][0], 'parking')
-        self.assertIn('story safehouse’s parking', out['parking'][1])
-        self.assertEqual(out['parkingExp'], [None])
-        self.assertEqual(out['nospot'][0], 'nospot')
-        self.assertIn('No free spot.', out['nospot'][1])
-        self.assertEqual(out['ok'], [None, ''])
 
-    def test_every_add_section_uses_it(self):
-        js = self.js
-        for fn in ('gaAddCar', 'gaSpecials', 'gaPolice'):
-            body = js[js.index('  function %s(' % fn):]
-            body = body[:body.index('\n  }\n')]
-            self.assertIn('gaBlockNote(', body, fn)
-            self.assertNotIn("'<div class=\"callout ga-target\"><span>No free spot.", body, fn)
-        self.assertIn('const gaCanAdd = (file, plan) => !gaAddBlock(file, plan);', js)
-        self.assertIn("save_parking_only:", js)
-        self.assertIn('Only with Experimental on', js)
 
-    def test_twelve_languages(self):
-        keys = ['The phone lists at most {0} vehicles, and this edit would go past that.',
-                'Impounded cars, cars in storage and edition cars waiting for delivery count too.',
-                'Remove a car under Your garages to add another.',
-                'The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.',
-                'Turn on Experimental at the top of this tab, or give a garage under Garages and properties.',
-                'The phone lists at most {0} vehicles, and this save has {1} with your picks.',
-                'Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.',
-                'Only with Experimental on']
-        for lang in LANGS:
-            d = json.loads((ROOT / 'ui' / 'i18n' / ('%s.json' % lang)).read_text(encoding='utf-8'))
-            for k in keys:
-                self.assertIn(k, d, lang)
-                self.assertNotIn('—', d[k])
-                self.assertEqual(sorted(x for x in ('{0}', '{1}') if x in k), sorted(x for x in ('{0}', '{1}') if x in d[k]), (lang, k))
 
 
 if __name__ == '__main__':

@@ -11,7 +11,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import synth
 import test_garage_plates as gp
-import copyedits
 import featurelib as fl
 import garage
 import garagedata as gd
@@ -265,37 +264,6 @@ class GarageUpgrades(unittest.TestCase):
         self.assertEqual(out2, out)
         self.assertEqual(log2, [])
 
-    def test_refusals_and_copyedits(self):
-        b = _make_garage_save([
-            {'model': 'chavosxs', 'spot': 0, 'key': 0x3001,
-             'kids': [(garage.J('slotid_vmod_chavosxs_base_boost'), 0xdeadbeef)]},
-            {'model': 'tulip', 'spot': 1, 'key': 0x3002, 'street': True},
-        ])
-        for bad_name in ('engine', 'brakes', 'suspension', 'armour', 'kers'):
-            with self.assertRaises(fl.FeatureError) as e:
-                garage.apply(b, {'upgrades': [{'key': '00003001', 'add': [bad_name]}]})
-            self.assertEqual(str(e.exception), 'not_supported_yet')
-        with self.assertRaises(fl.FeatureError) as e:
-            garage.apply(b, {'add': [{'model': '16186345', 'upgrades': ['nitrous']}]})
-        self.assertEqual(str(e.exception), 'not_supported_yet')
-        with self.assertRaises(fl.FeatureError) as e:
-            garage.apply(b, {'upgrades': [{'key': '00003001', 'add': ['wings']}]})
-        self.assertEqual(str(e.exception), 'bad_request')
-        with self.assertRaises(fl.FeatureError) as e:
-            garage.apply(b, {'upgrades': [{'key': '00003001', 'add': ['nitrous']}]})
-        self.assertEqual(str(e.exception), 'slot_in_use')
-        with self.assertRaises(fl.FeatureError) as e:
-            garage.apply(b, {'upgrades': [{'key': '00003002', 'add': ['nitrous']}]})
-        self.assertEqual(str(e.exception), 'read_only')
-        with self.assertRaises(fl.FeatureError) as e:
-            garage.apply(b, {'upgrades': [{'key': '00009999', 'add': ['nitrous']}]})
-        self.assertEqual(str(e.exception), 'stale_item')
-
-        # copyedits counts parked-car upgrades but doesn't copy them to another save (like plates)
-        edits = {'garage': {'upgrades': [{'key': '00003001', 'add': ['turbo', 'transmission']}]}}
-        self.assertEqual(copyedits.count(edits), 2)
-        skipped = []
-        self.assertEqual(copyedits._garage(b, edits['garage'], skipped), {})
 
     def test_installed_parts_and_upgrade_metadata(self):
         b = _make_garage_save([

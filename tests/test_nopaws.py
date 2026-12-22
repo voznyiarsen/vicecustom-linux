@@ -422,28 +422,7 @@ class TheWords(unittest.TestCase):
           'This save doesn’t show this event as missed, so it is left as it is.',
           'This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.']
 
-    def test_the_page_says_it_and_every_language_has_it(self):
-        app = (self.REPO / 'ui' / 'app.js').read_text(encoding='utf-8')
-        self.assertIn("exp ? 'experimental'", app)                  # the row's tag: Experimental, not tested on a PS5 yet
-        self.assertIn("(b.dataset.kind === 'post' ? 'read' : true)", app)   # the pick the engine takes
-        files = sorted((self.REPO / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 12)
-        for s in self.EN:
-            self.assertIn(s, app)
-            self.assertNotIn('—', s)
-            for f in files:
-                d = json.loads(f.read_text(encoding='utf-8'))
-                self.assertTrue(d.get(s), (f.name, s))
-                self.assertNotIn('—', d[s])
-                if '4e808b50' in s:
-                    self.assertIn('4e808b50', d[s])
-                    self.assertIn('No Paws Clause', d[s])
 
-    def test_readme(self):
-        readme = (self.REPO / 'README.md').read_text(encoding='utf-8')
-        self.assertIn('can re-offer it (experimental, not tested on a PS5 yet)', readme)
-        self.assertIn("1.52.0's re-offer clears that too; it needs a PS5 test", readme)
-        self.assertNotIn('its re-offer is withdrawn', readme)
 
 
 if __name__ == '__main__':

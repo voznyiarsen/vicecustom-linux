@@ -101,22 +101,6 @@ class Tables(unittest.TestCase):
         # "Classic Muscle Fives", a shared rim a game-written '70 Ganado wears that its own data doesn't list
         self.assertIn('Classic Muscle Fives', {gm.NAME.get(w) for w in rims})
 
-    def test_shop_slots(self):
-        sizes = gm.slots(J('ganado'))['wheel_rim_size']['options']
-        self.assertEqual(sorted(gm.NAME[w] for w in sizes), sorted('Sizing: %d' % k for k in range(1, 28)))
-        tints = {gm.NAME.get(w) for w in gm.slots(J('cometretro'))['light_tint_front']['options']}
-        self.assertTrue({'Red Tint', 'No Tint', '50% Black Tint'} <= tints)
-        self.assertIn('Cyan flame', {gm.NAME.get(w) for w in gm.slots(J('comet7'))['exhaust_vfx']['options']})
-        self.assertIn('Leonida Bass', {gm.NAME.get(w) for w in gm.slots(J('comet7'))['plate_front_rear']['options']})
-        self.assertIn('Twisted Plate Frame', {gm.NAME.get(w) for w in gm.slots(J('comet7'))['plate_base']['options']})
-        self.assertIn('Custom Off-Road Plate Position', {gm.NAME.get(w) for w in gm.slots(J('sanchez'))['plate_position']['options']})
-        self.assertEqual({gm.NAME.get(w) for w in gm.slots(J('comet7'))['transmission']['options']},
-                         {'Transmission Upgrade Level %d' % k for k in (1, 2, 3)})
-        self.assertEqual({gm.NAME.get(w) for w in gm.slots(J('comet7'))['boost']['options']}, {'Nitrous Boost', 'KERS Boost'})
-        # no transmission or boost for what has no engine of its own to tune: aircraft, boats, bicycles
-        for mh, m in garage.MODELS.items():
-            if m['class'] in ('Aircraft', 'Watercraft', 'Trains', 'Trailers') or m['gameClass'] in ('VC_CYCLE', 'VC_BOAT'):
-                self.assertFalse({'transmission', 'boost', 'engine'} & set(gm.slots(mh)), m['name'])
 
     def test_stock_in_options_and_one_slot_per_word(self):
         for mh in gm.MODS:

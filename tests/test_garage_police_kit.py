@@ -162,12 +162,6 @@ class RealSave(unittest.TestCase):
         self.assertEqual(fl.Save(out).text(money.SEC_INV), fl.Save(b).text(money.SEC_INV))
 
 
-class ThePage(unittest.TestCase):
-    def test_controls(self):
-        app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        for s in ('data-ga-siren-bar', 'Lights and siren ${riskTag', "'Blue only'", 'Siren sound part', 'gaSirenKit(',
-                  'd.gaSirenLivery', 'd.geSirenLights', 'police_kit_none'):
-            self.assertIn(s, app)
 
 
 if __name__ == '__main__':

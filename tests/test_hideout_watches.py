@@ -158,18 +158,6 @@ class NotOffered(unittest.TestCase):
 
 
 class Page(unittest.TestCase):
-    def test_the_section_is_on_the_completion_tab_and_translated(self):
-        js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        self.assertIn('${hideoutWatches(s)}', js)
-        self.assertIn("data-act=\"hw-pick\"", js)
-        en = ['Gang hideout watches', 'Remove the watch', 'Removes the watch this hideout gives.',
-              'Which watch this hideout gives isn’t known yet.', 'These {0} {1} watches came from a bulk add and one of them is probably it.',
-              'Tick the ones to remove; none is removed unless you tick it.',
-              'Experimental: not tested on a PS5.', 'A luxury watch to remove is being worn.']
-        for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
-            d = json.loads(f.read_text(encoding='utf-8'))
-            for s in en:
-                self.assertTrue(d.get(s) and d[s] != s and '—' not in d[s], (f.name, s))
 
     def test_labels_for_every_watch_in_the_game_text(self):
         for h in (0x415c4713, 0xee789964, 0xcf04c5b9):

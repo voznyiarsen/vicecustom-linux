@@ -352,24 +352,6 @@ class RoundTrip(unittest.TestCase):
         self.assertEqual(again, out)
 
 
-class Page(unittest.TestCase):
-    def setUp(self):
-        self.js = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-
-    def test_page(self):
-        self.assertIn("&& !e.tg.includes('anycamo');", self.js)                  # Add everything leaves the new camos out
-        self.assertIn('${gunNew(g)}', self.js)
-        self.assertIn("g.arrives === 'wheel'", self.js)
-        self.assertIn('x.special ?', self.js)
-
-    def test_translated(self):
-        texts = ['New, not tested on a PS5. Goes to the weapon wheel.', 'New, not tested on a PS5. Goes to the car’s trunk.',
-                 'New camo', 'Grenade launcher ammo', 'Coil Shocker charge']
-        for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
-            d = json.loads(f.read_text('utf-8'))
-            for t in texts:
-                self.assertTrue(d.get(t), (f.name, t))
-                self.assertNotIn('—', d[t])
 
 
 if __name__ == '__main__':

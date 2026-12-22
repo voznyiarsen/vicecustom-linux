@@ -59,21 +59,6 @@ class ProfileForce(unittest.TestCase):
                                   'value': '3', 'newValue': 0}])
         self.assertEqual(str(e.exception), 'read_only')
 
-    def test_the_page_offers_the_override_translated(self):
-        js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        self.assertIn('data-what="profileForce"', js)
-        self.assertIn('Override the hold', js)
-        en = ['Override the hold', 'Its level is {0}.', 'The level will be set to {0}.',
-              'Save Garage can override that: it sets the level back to {0}, as in every save that never broke, and the score '
-              'to the profile picked here, or Professional ({1}) if none is picked.',
-              'Experimental and not tested on a PS5: the game may still keep the profile irredeemable, or count the breaking '
-              'points again.']
-        files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 12)
-        for f in files:
-            d = json.loads(f.read_text(encoding='utf-8'))
-            for s in en:
-                self.assertTrue(d.get(s) and d[s] != s and '—' not in d[s], (f.name, s))
 
 
 @unittest.skipUnless(os.path.exists(HELD), "the owner's level-3 save is not on this computer")

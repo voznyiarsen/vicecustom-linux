@@ -132,22 +132,6 @@ class Synthetic(Mixin, unittest.TestCase):
         finally:
             self.model = saved_model
 
-    def test_ui_text_translated(self):
-        en = ['Call it with ScooterBrothers (experimental)', 'Road car’s slot', 'Called as {0}',
-              'ScooterBrothers lists it under this name.',
-              'It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.',
-              'Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.']
-        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-        for s in en:
-            self.assertIn(s.split('{')[0], app)
-            self.assertNotIn('—', s)
-        self.assertIn('slotModel: a.slotModel', app)
-        for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
-            d = json.loads(f.read_text(encoding='utf-8'))
-            for s in en:
-                self.assertTrue(d.get(s), (f.name, s))
-                self.assertNotIn('—', d[s])
-                self.assertEqual(re.findall(r'\{\d\}', s), re.findall(r'\{\d\}', d[s]), (f.name, s))
 
 
 class SyntheticTank(Synthetic):
@@ -197,12 +181,6 @@ eval(take('  const gaDraft =', '  // a plate as read()') + take('  const gaCallO
 '''
 
 
-@unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
-class Page(unittest.TestCase):
-    def test_pick_round_trip_and_controls(self):
-        result = subprocess.run(['node', '-e', UI_SCRIPT, str(ROOT / 'ui' / 'app.js')], capture_output=True, text=True,
-                                timeout=60)
-        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 @unittest.skipUnless(os.path.exists(REAL), 'the real decrypted save is not on this machine')

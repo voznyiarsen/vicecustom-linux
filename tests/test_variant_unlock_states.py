@@ -22,7 +22,7 @@ from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
 
 import synth  # noqa: F401  (puts engine/ on the path)
-import app
+from vicecustom.core import patch as app  # patch_edits extracted from app.py; app.summarize was web-only
 import featurelib as fl
 import guns
 import items
@@ -106,7 +106,6 @@ class AddingVariants(unittest.TestCase):
         self.assertEqual(line[0]['states'], {'520e3438': [0, 15], '818f19bc': [1, 15], 'd6587a06': [18, 31]})
         self.assertEqual(line[0]['owners']['520e3438'], ['lucia'])
         self.assertEqual(line[0]['unlisted'], ['64c5a615'])                    # in neither list: not appended
-        self.assertEqual(app.summarize(line), [{'kind': 'stat', 'label': 'Weapon variants made equippable', 'from': '', 'to': 3}])
 
     def test_only_the_state_tokens_change(self):
         mid, _ = old_version(self.b, ADD_K17)

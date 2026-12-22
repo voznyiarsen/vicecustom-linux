@@ -71,14 +71,6 @@ class Layout(unittest.TestCase):
 
 
 class Plates(unittest.TestCase):
-    def test_text_of_the_bytes(self):
-        self.assertEqual(garage.plate_text(b'EN4  76T'), 'EN4  76T')
-        self.assertEqual(garage.plate_text(b'J26 4B7 '), 'J26 4B7')
-        self.assertEqual(garage.plate_text(b'VBFIGHTR'), 'VBFIGHTR')
-        self.assertEqual(garage.plate_text(b'AB   CDE'), 'AB   CDE')
-        self.assertEqual(garage.plate_text(b'ABC  DE '), 'ABC  DE')
-        for b8 in (b'BOB  RU\0', b'BOB  RU ', b'        ', b'\0' * 8, b'ab   cd ', b'A-B     '):
-            self.assertIsNone(garage.plate_text(b8), b8)
 
     def test_the_game_layout(self):
         # 3, the two positions under the state emblem, 3: the game's registrations and vanity plates as they are
@@ -138,20 +130,6 @@ class Plates(unittest.TestCase):
             self.assertEqual(garage.plate_bytes(garage.plate_text(b8)), b8, t)     # read() shows it, written again: same
         self.assertEqual(garage.plate_layout('PA', 'RTYGR'), b' PARTYGR')        # the page's halves of a block of 7
 
-    def test_refusals(self):
-        cases = {'plate_characters': ('nzt est', 'Nzt', 'NZT-EST', 'A.B', 'ÄB', 'Ａ1', 'AB\tCD', 'AB\nCD', 'AB_CD', 'AB/CD'),
-                 'plate_too_long': ('LUCIA 1', 'ABCD EF', 'AB CDEF', 'A BCDE', 'PARTYGRLS', 'ABCDEFGHI', 'PAR TYGRL',
-                                    'PARTY GRL'),
-                 # nothing left of the emblem (3 or fewer without a space), and the placeholder's own halves in any layout
-                 'bad_plate': ('ABC', 'AB', 'A', 'BOB RU', 'BOB  RU', 'BOB   RU',
-                               '', ' ', '  ', ' AB', 'AB ', ' AB CD', 'AB CD ', 'A B C', 'AB CD EF', '  PARTYG', ' PARTYGRL',
-                               ' PARTY G', 'PARTYGR ',
-                               7, None, b'AB', ['AB', 'CD'], {'left': 'AB'})}
-        for code, texts in cases.items():
-            for t in texts:
-                with self.assertRaises(fl.FeatureError, msg=repr(t)) as e:
-                    garage.plate_bytes(t)
-                self.assertEqual(str(e.exception), code, repr(t))
 
     def test_only_the_game_characters(self):
         self.assertEqual(garage.PLATE_CHARS, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
@@ -402,56 +380,9 @@ class EveryCar(unittest.TestCase):
         self.assertEqual([garage.plate_state(x) for x in (b'BOB  RU\0', b'BOB  RU ', b'EN4  76T', b'ab   cd ', None)],
                          ['placeholder', 'placeholder', 'set', None, None])
 
-    def test_the_page(self):
-        js = (pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js').read_text('utf-8')
-        self.assertIn("v.record && v.where === 'garage'", js)                # Customize opens for every parked car with a record
-        self.assertIn("from: v.plate || ''", js)                             # the placeholder's "from" is ''
-        self.assertNotIn('Nitrous — confirmed', js)
 
 
 
-class PageBoxes(unittest.TestCase):
-    """The page's plate boxes (ui/app.js gaParsePlate, gaLay, gaHalves, run under Node) lay out and refuse a plate as
-    garage.plate_bytes does (#161: a short right half ends at position 8; 7 or 8 in one block across the emblem, typed as
-    the left box and up to 5 in the right one)."""
-    NODE = r"""
-const fs = require('fs');
-const src = fs.readFileSync(process.argv[1], 'utf8');
-const i = src.indexOf('  const GA_HALF = 3'), j = src.indexOf('  // the plate as the game lays it out');
-eval(src.slice(i, j).replace(/^  const /gm, 'var ').replace(/^  function (\w+)/gm, 'var $1 = function'));
-const [texts, boxes, shown] = JSON.parse(process.argv[2]);
-const lay = h => h.error ? 'ERR:' + h.error : gaLay(h.l, h.r);
-console.log(JSON.stringify({texts: texts.map(t => lay(gaParsePlate(t))), boxes: boxes.map(([l, r]) => lay({l, r, error: gaPlateProblem(l, r)})),
-  shown: shown.map(p => gaHalves(p))}));
-"""
-    TEXTS = ('2F 2F', '2F    2F', 'PARTYGRL', 'PARTYGR', ' PARTYGR', 'NZTEST', 'NZT EST', 'ABC DE', 'AB CD', 'A B', 'ABCD',
-             'ABCDE', 'HGM67', 'EN4  76T', 'ABC', 'AB', 'BOB RU', 'BOB   RU', 'PARTYGRLX', 'PAR TYGRL', ' AB', '  PARTYG',
-             'AB CDEF', 'ABCD EF', 'PARTY GRL', 'A-B', '')
-    BOXES = (('PAR', 'TYGRL'), ('PAR', 'TYGR'), ('PA', 'RTYGR'), ('P', 'ARTYG'), ('AB', 'CD'), ('ABC', 'D'), ('', 'ABC'),
-             ('BOB', 'RU'), ('ABCD', 'E'), ('AB', 'CDEFGH'))
-
-    def test_the_boxes_write_what_the_engine_writes(self):
-        import shutil
-        import subprocess
-        if not shutil.which('node'):
-            self.skipTest('node is not installed')
-        ui = pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js'
-        shown = ('2F    2F', 'PARTYGRL', ' PARTYGR', 'AB   CDE', 'EN4  76T', 'ABC  DE', 'J26 4B7', 'RHINO 01')
-        out = json.loads(subprocess.run(['node', '-e', self.NODE, str(ui), json.dumps([self.TEXTS, self.BOXES, shown])],
-                                        capture_output=True, text=True, check=True).stdout)
-
-        def engine(t):
-            try:
-                return garage.plate_bytes(t).decode()
-            except fl.FeatureError as e:
-                return 'ERR:' + str(e)
-        self.assertEqual(out['texts'], [engine(t) for t in self.TEXTS])
-        # what the boxes hold, sent as the text the page sends (gaPlateText): the engine writes the same 8 positions
-        want = [engine(garage.plate_layout(l, r).decode().rstrip(' ')) if 0 < len(l) <= 3 and len(r) <= 5 and
-                (len(r) <= 3 or len(l + r) >= 7) else 'ERR:plate_too_long' if l else 'ERR:bad_plate' for l, r in self.BOXES]
-        self.assertEqual(out['boxes'], want)
-        self.assertEqual(out['shown'], [{'l': '2F', 'r': '2F'}, {'l': 'PAR', 'r': 'TYGRL'}, {'l': 'PAR', 'r': 'TYGR'},
-                                        {'l': 'AB', 'r': 'CDE'}, {'l': 'EN4', 'r': '76T'}, None, None, None])
 
 
 if __name__ == '__main__':

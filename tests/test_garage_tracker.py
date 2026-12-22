@@ -17,7 +17,6 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import synth  # noqa: F401  (adds engine/ to sys.path)
-import copyedits
 import featurelib as fl
 import garage
 import garagetracker as gt
@@ -176,11 +175,6 @@ class OwnerSaves(unittest.TestCase):
         b5 = backup(5)
         self.assertEqual(garage.apply(b5, {'tracker': True})[0], b5)
 
-    def test_copy_carries_it_only_where_it_can_go(self):
-        edits, skipped = copyedits._garage(backup(3), {'tracker': True}, []), []
-        self.assertEqual(edits, {'tracker': True})
-        self.assertEqual(copyedits._garage(backup(5), {'tracker': True}, skipped), {})
-        self.assertEqual([x['why'] for x in skipped], ['tracker_done'])
 
     @unittest.skipUnless(HAVE_TESTED, 'the PS5 test images are not on this machine')
     def test_byte_for_byte_the_image_tested_on_the_ps5(self):

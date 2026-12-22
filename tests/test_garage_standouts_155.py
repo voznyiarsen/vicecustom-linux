@@ -298,36 +298,6 @@ eval(take('  const gaDraft =', '  // a plate as read()') + take('  const gaCallO
 '''
 
 
-@unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
-class Page(unittest.TestCase):
-    def test_called_standout_controls(self):
-        result = subprocess.run(['node', '-e', UI_SCRIPT, str(ROOT / 'ui' / 'app.js')], capture_output=True, text=True,
-                                timeout=60)
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_ui_text_translated(self):
-        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-        en = ['Called with ScooterBrothers', 'Mission version', 'Aircraft standouts', 'Mission versions',
-              'Experimental, not tested on a PS5.',
-              'It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.',
-              '{0} of its parts are left out: only the mission version’s own model has them.',
-              'One of its parts is left out: only the mission version’s own model has it.',
-              'The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).',
-              'No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.',
-              'Each comes with its own parts and without a tracker.',
-              'Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.',
-              'Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.',
-              'Parts that only the mission version’s own model has are left out, so some may look a little different.',
-              'An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.']
-        for s in en:
-            self.assertIn(s.split('{')[0], app)
-            self.assertNotIn('—', s)
-        for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
-            d = json.loads(f.read_text(encoding='utf-8'))
-            for s in en:
-                self.assertTrue(d.get(s), (f.name, s))
-                self.assertNotIn('—', d[s])
-                self.assertEqual(sorted(re.findall(r'\{\d\}', s)), sorted(re.findall(r'\{\d\}', d[s])), (f.name, s))
 
 
 if __name__ == '__main__':

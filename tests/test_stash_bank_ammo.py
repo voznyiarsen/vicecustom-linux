@@ -13,8 +13,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, wh
 
 import synth
 import ammo as A
-import app
-import copyedits
+from vicecustom.core import patch as app  # patch_edits extracted
 import featurelib as fl
 import guns
 import money as M
@@ -207,16 +206,6 @@ class EmptyBank(unittest.TestCase):
         self.assertEqual(by_kind(out, 'bank')[0]['foreignBoxes'], 0)
         self.assertIn('bank_repair', [e.get('kind') for e in log])
 
-    def test_copy_between_non_empty_and_empty_bank(self):
-        src = money_save(tier=3, bank_money={0: [15000], 1: [5000]})
-        dst = money_save(tier=2, bank_money={})
-        sx = by_kind(src, 'bank')[0]
-        edits = {'money': [{'inv': 0, 'idx': sx['idx'], 'value': sx['value'], 'newValue': 300000, 'label': 'Bank account'}]}
-        copied, skipped = copyedits.translate(src, dst, edits)
-        self.assertEqual(skipped, [])
-        self.assertEqual(copied['money'][0]['newValue'], 100000)   # capped to destination's Silver limit
-        out, _ = savedit.apply(dst, copied)
-        self.assertEqual(by_kind(out, 'bank')[0]['value'], 100000)
 
 
 class BedStash(unittest.TestCase):
@@ -295,20 +284,6 @@ class BedStash(unittest.TestCase):
         with self.assertRaises(savedit.SaveError) as e:
             savedit.apply(b, {'stats': [{'group': savedit.MONEY_GROUP, 'row': 0, 'base': 14, 'qual': 0, 'owner': 1, 'value': 0, 'newValue': 5}]})
         self.assertEqual(str(e.exception), 'protected_stat')
-        # Copy stash edit to another save with SAFEHOUSE_BOX, and skip when destination has only mailbox boxes or no stash
-        dst_with = money_save(tier=1, bank_money={0: [1000]}, stash_boxes=[(M.SAFEHOUSE_BOX, None)])
-        dst_mailbox_only = money_save(tier=1, bank_money={0: [1000]}, stash_boxes=[(STASH_BOXES[0], 5000)])
-        dst_none = money_save(tier=1, bank_money={0: [1000]})
-        self.assertEqual(by_kind(dst_mailbox_only, 'stash'), [])
-        self.assertEqual(by_kind(dst_mailbox_only, 'other'), [])
-        sx = by_kind(b, 'stash')[0]
-        edits = {'money': [{'inv': 0, 'idx': sx['idx'], 'value': 0, 'newValue': 100000, 'label': 'Bed stash'}]}
-        c1, sk1 = copyedits.translate(b, dst_with, edits)
-        self.assertEqual(sk1, [])
-        self.assertEqual(c1['money'][0]['newValue'], 20000)         # capped to SAFEHOUSE_BOX ($20,000)
-        c2, sk2 = copyedits.translate(b, dst_none, edits)
-        self.assertEqual(c2['money'], [])
-        self.assertEqual(sk2[0]['why'], 'not_in_save')
 
     def test_stash_with_bank_repair_and_cash_in_one_edit(self):
         b = money_save(tier=2, bank_money={0: [5000]}, foreign=True, stash_boxes=[(h, None) for h in STASH_BOXES], wallet=(3000, None))
@@ -417,21 +392,6 @@ class MissingAmmo(unittest.TestCase):
         s.set_text(M.SEC_INV, t[:i] + b'"$data":[513,' + t[i + len(b'"$data":[1,'):])
         self.assertEqual(code(lambda: A.apply(s.build(), {'lucia': 'all'})), 'inventory_damaged')
 
-    def test_copy_edits_and_app_helpers(self):
-        dst = ammo_save({J('ammo_rifle'): 150}, {J('ammo_pistol'): 50})
-        edits = {'missingAmmo': {'lucia': [fl.hexid(J('ammo_rifle')), fl.hexid(J('ammo_sporting'))], 'jason': 'all'}}
-        copied, skipped = copyedits.translate(self.b, dst, edits)
-        self.assertEqual(skipped, [])
-        self.assertEqual(copied['missingAmmo']['lucia'], [fl.hexid(J('ammo_sporting'))])   # rifle dropped: dst carries it
-        self.assertNotIn(fl.hexid(J('ammo_pistol')), copied['missingAmmo']['jason'])
-        self.assertEqual(copyedits.count(copied), 1 + 9 + 5)       # Jason 'all': nine ordinary types and the five special ones
-        self.assertEqual(app.patch_edits({'missingAmmo': {'lucia': 'all'}})['missingAmmo'], {'lucia': 'all'})
-        with self.assertRaises(ValueError):
-            app.patch_edits({'missingAmmo': ['bad']})
-        summary = app.summarize([{'what': 'money', 'kind': 'stash', 'from': 0, 'to': 20000},
-                                 {'what': 'missing_ammo', 'label': 'Assault rifle ammo (Jason)', 'from': 0, 'to': 300}])
-        self.assertEqual(summary, [{'kind': 'stash', 'from': 0, 'to': 20000},
-                                   {'kind': 'stat', 'label': 'Assault rifle ammo (Jason)', 'from': 0, 'to': 300}])
 
 
 if __name__ == '__main__':

@@ -87,41 +87,6 @@ class OtherCharactersCosmetics(unittest.TestCase):
         self.assertIn('0x' + garment.upper(), detail)
 
 
-@unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
-class PageShowsSaveForARemoval(unittest.TestCase):
-    def test_a_removal_alone_is_an_unsaved_edit(self):
-        app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        start = app.index('  const draftOf = file =>')
-        end = app.index('\n', app.index('  const dirty = s =>'))
-        script = r"""
-const wdKey = (who, id, gun) => `${who}|${id}|${gun || ''}`, wdCount = i => Object.keys(i || {}).length, rmCount = r => Object.keys(r || {}).length;
-const shCount = () => 0, shEdit = () => ({}), gaCount = () => 0, gaEdit = () => ({}), gaSig = () => '', consCount = () => 0, fiCount = f => (Array.isArray(f) ? f.length : 0);
-const rcCount = () => 0, rcEdit = () => ({});   // Remove owned clothing (1.52.0), not staged here
-const ttCount = () => 0, ttKey = () => '', bbCount = () => 0, bbEdit = () => ({});   // retired tattoos (1.52.0, tattoos.py), the Barber (1.55.0), not staged here
-const S = {drafts: {}, comp: {}};
-""" + app[start:end] + r"""
-const d = draftOf('F');
-d.removeItems['lucia:0a0b0c0d'] = {owner: 'lucia', item: '0a0b0c0d'};
-const s = {file: 'F', applied: null};
-const out = {dirty: dirty(s), count: editCount(d, 'F'), sent: draftList(d).removeItems};
-s.applied = draftList(d);
-out.savedThenClean = dirty(s);
-delete d.removeItems['lucia:0a0b0c0d'];
-out.undoneIsDirty = dirty(s);
-console.log(JSON.stringify(out));
-"""
-        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=60)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        out = json.loads(r.stdout)
-        self.assertEqual(out, {'dirty': True, 'count': 1, 'sent': {'remove': [{'owner': 'lucia', 'item': '0a0b0c0d'}]},
-                               'savedThenClean': False, 'undoneIsDirty': True})
-
-    def test_save_does_not_treat_a_removal_as_no_edits(self):
-        app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        body = app.split('  function saveSlot(file, opts = {}) {\n', 1)[1].split('\n  }\n', 1)[0]
-        none = next(line for line in body.split('\n') if 'const none =' in line)
-        self.assertIn('!d.removeItems?.remove?.length', none)
-        self.assertIn('!d.fixVariants', none)
 
 
 if __name__ == '__main__':

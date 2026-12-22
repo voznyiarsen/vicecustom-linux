@@ -128,27 +128,6 @@ class ConfigLooks(unittest.TestCase):
         with self.assertRaisesRegex(fl.FeatureError, '^invalid_standout$'):
             g._standout_build(COMET, key, dict(garagelooks.LOOKS[COMET, key], saved_preset=key))
 
-    def test_page_shows_them_in_3d_and_in_every_language(self):
-        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-        self.assertIn('data-config', app)
-        self.assertRegex(app, r'info\.config')
-        en = [
-            'Game configuration looks',
-            'The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.',
-            'Not tested on a PS5 yet.',
-            'Game look',
-        ]
-        for s in en:
-            self.assertIn(s, app)
-            self.assertNotIn('—', s)
-        files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 12)
-        for f in files:
-            d = json.loads(f.read_text(encoding='utf-8'))
-            for s in en:
-                self.assertTrue(d.get(s), (f.name, s))
-                self.assertNotIn('—', d[s])
-        self.assertFalse(re.search(r'—', (ROOT / 'engine' / 'garagelooks.py').read_text('utf-8')))
 
 
 if __name__ == '__main__':

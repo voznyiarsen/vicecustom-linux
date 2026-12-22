@@ -21,7 +21,7 @@ import itemcatalog as IC
 import items
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-ENGINE = ROOT / 'engine'
+ENGINE = ROOT / 'vicecustom' / 'core'
 GAME = pathlib.Path('/home/helm/sandbox/gamefiles')
 CATALOG = GAME / 'work' / 'itemdb' / 'catalog_sp.zmt'
 TEXT = GAME / 'out' / 'text' / 'data.rpf' / 'data' / 'lang' / 'american_final.rpf'
@@ -59,13 +59,6 @@ class Table(unittest.TestCase):
         self.assertIsNone(GA.text(0x12345678))
         self.assertEqual(GA.vehicle(0xac0ebe9c), 'Bus')
 
-    def test_every_name_is_for_an_item_save_garage_knows(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location('gen_gamenames', ROOT / 'tools' / 'gen_gamenames.py')
-        gen = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(gen)
-        known = gen.known_items()
-        self.assertEqual([h for h in GA.ITEMS if int(h, 16) not in known], [])
 
     @unittest.skipUnless(CATALOG.exists() and TEXT.exists() and VEHICLES.exists(), "the owner's game files are not on this machine")
     def test_the_generator_gives_the_module(self):

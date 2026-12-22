@@ -145,17 +145,6 @@ class Page(unittest.TestCase):
            'The game still moves the weight up or down over time, from what they eat and how much they train.',
            'The body fat and muscle values don’t match the strength and weight levels, most likely after an earlier edit, so the body can look low whatever the levels say.']
 
-    def test_the_page_says_it_in_12_languages(self):
-        js = (self.ROOT / 'ui' / 'app.js').read_text('utf-8')
-        langs = {f.stem: json.loads(f.read_text('utf-8')) for f in sorted((self.ROOT / 'ui' / 'i18n').glob('*.json'))}
-        self.assertEqual(len(langs), 12)
-        for t in self.NEW:
-            self.assertIn(t, js)
-            self.assertNotIn('—', t)
-            for code, d in langs.items():
-                self.assertTrue(d.get(t), (code, t))
-                self.assertNotIn('—', d[t])
-        self.assertIn("!c.body?.needsRepair", js)          # the weight shown is still written where the look is off
 
 
 class SkillsLeaveTheBody(unittest.TestCase):

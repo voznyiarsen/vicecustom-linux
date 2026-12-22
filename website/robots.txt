@@ -1,8 +1,0 @@
-User-agent: *
-Allow: /
-Allow: /assets/
-Disallow: /includes/
-Disallow: /cache/
-Disallow: /api/
-
-Sitemap: https://vicecustom.net/sitemap.xml

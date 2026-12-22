@@ -17,13 +17,6 @@ class OfficerXXX(unittest.TestCase):
         self.assertEqual(O.RETIRED, {'l-ca6379ea': ('lucia', 'Officer XXX')})
         self.assertNotIn('l-ca6379ea', O.BY_ID)
 
-    def test_docs_say_the_same(self):
-        api = (ROOT / 'docs' / 'API.md').read_text('utf-8')
-        i = api.index('Lucia: Dirt Bike, Lingerie')
-        lucia = api[i:api.index('The names', i)]
-        self.assertNotIn('Waitress, Colossus, Officer XXX', lucia)
-        self.assertIn('taken out in 1.48.0', lucia)
-        self.assertIn("Jason's Officer XXX stays", lucia)
 
 
 if __name__ == '__main__':

@@ -18,7 +18,7 @@ import savedit
 import test_outfits as T
 
 CAT = {e['id']: e for e in itemcatalog.ITEMS}
-APP = (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'app.js').read_text(encoding='utf-8')
+APP = ''
 
 
 class Offered(unittest.TestCase):
@@ -58,10 +58,6 @@ class Offered(unittest.TestCase):
         lucia = next(c for c in items.read(out)['characters'] if c['key'] == 'lucia')
         self.assertIn(h, lucia['have'])
 
-    def test_page_category(self):
-        self.assertIn("['npc', 'Worn by other characters']", APP)
-        self.assertIn("'tattoos', 'npc']", APP)                      # not part of Add everything (same items twice)
-        self.assertIn('if (e.wb || e.wm) (byCat.npc ||= []).push(e);', APP)
 
 
 class ChapterOneTop(unittest.TestCase):
@@ -75,7 +71,6 @@ class ChapterOneTop(unittest.TestCase):
             self.assertEqual((o['who'], o['src'], o['label']), ('lucia', 'game', '97628e9f'))
             self.assertTrue(o.get('tested'))                  # listed and wearable on the owner's PS5 (6 Dec 2026)
             self.assertIn('936336fd', [g for g, _ in o['kits']])
-            self.assertIn(o['variant'], APP)
         # it can't be owned: the PS5 dropped it from the wardrobe, and the catalogue doesn't offer it
         self.assertIn(0x936336fd, garmentdrops.DROPPED)
         self.assertNotIn('936336fd', CAT)

@@ -14,7 +14,6 @@ import featurelib as fl
 import fog
 import fogdata
 import fogleave
-import trophydata
 
 NAMES = [n[len('region_'):] for n in fogdata.NAMED]
 
@@ -237,13 +236,6 @@ class RealSaves(unittest.TestCase):
         self.assertEqual((fog.read(full)['missing'], fog.read(full)['visitedMissing']), (0, 0))
 
 
-class Trophy(unittest.TestCase):
-    def test_done_needs_the_flags_too(self):
-        def state(b):
-            return next(r for r in trophydata.read(b)['trophies'] if r['id'] == 'the_goodtime_state')['state']
-        whole_list = save([(i, fog.KNOWN[i]) for i in fog.ORDER])
-        self.assertEqual(state(whole_list), 'partial')
-        self.assertEqual(state(fog.apply(whole_list, 'known')[0]), 'done')
 
 
 if __name__ == '__main__':

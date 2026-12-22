@@ -193,33 +193,6 @@ class RealSaveRoundTrip(unittest.TestCase):
             self.assertEqual(st_after['mods']['slots'][sname]['part'], ph)
 
 
-class ShowroomUIContract(unittest.TestCase):
-    def test_icons_and_studio_markers_and_css(self):
-        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-        html = (ROOT / 'ui' / 'index.html').read_text('utf-8')
-        css = (ROOT / 'ui' / 'vice-theme.css').read_text('utf-8')
-        gar = (ROOT / 'engine' / 'garage.py').read_text('utf-8')
-
-        # All showroom icons exist in index.html sprite
-        symbols = set(re.findall(r'id="i-([a-z0-9-]+)"', html))
-        for needed in ('moon', 'fuel', 'wheel', 'headlight', 'seat', 'plate', 'chevron-left', 'chevron-right', 'spray', 'focus', 'sliders', 'trunk', 'car'):
-            self.assertIn(needed, symbols, f'Missing SVG icon symbol #i-{needed} in ui/index.html')
-
-        # Key Showroom Studio & Garage Hub markers exist in app.js + CSS
-        for marker in ('vc-studio-rail', 'vc-fuel-slider', 'data-ge-stance', 'vc-plate--', 'vc-ghub-hero', 'vc-paint-grid', 'ge-open-trunk', 'Inspect cargo'):
-            self.assertIn(marker, app)
-        for sel in ('.vc-studio-shell', '.vc-plate--hero', '.vc-ghub-hero', '.vc-fuel-slider', '.vc-paint-grid', '.vc-stance-item'):
-            self.assertIn(sel, css)
-
-        # Balanced braces in vice-theme.css
-        self.assertEqual(css.count('{'), css.count('}'))
-
-        # Zero em-dashes in our added/edited sections
-        self.assertNotIn('\u2014', html, 'Found em-dash in ui/index.html')
-        self.assertNotIn('\u2014', css[css.index('v1.1.25:'):], 'Found em-dash in v1.1.25 CSS')
-        self.assertNotIn('\u2014', gar[gar.index('STANCE_SPECS = ('):gar.index('STANCE_SPECS = (') + 9000], 'Found em-dash in stance/fuel engine code')
-        studio_idx = app.index('const GE_RAIL = [')
-        self.assertNotIn('\u2014', app[studio_idx:studio_idx + 28000], 'Found em-dash in Showroom Studio JS')
 
 
 if __name__ == '__main__':

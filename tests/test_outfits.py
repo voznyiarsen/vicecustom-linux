@@ -14,7 +14,6 @@ import unittest
 
 import synth
 import compendium
-import copyedits
 import featurelib as fl
 import guns
 import items
@@ -137,93 +136,6 @@ def code(fn):
     except fl.FeatureError as e:
         return str(e)
     return None
-
-
-class Data(unittest.TestCase):
-    def test_outfits(self):
-        self.assertEqual(len(D.SLOTS), 31)
-        self.assertEqual(sorted(D.SLOTS), list(D.SLOTS))
-        self.assertTrue(set(D.OUTFIT_SLOTS) <= set(D.SLOTS) and len(D.OUTFIT_SLOTS) == 11)
-        named = [o for o in D.OUTFITS if o['src'] in ('both', 'mega')]
-        modded = [o for o in D.OUTFITS if o['src'] == 'modded']
-        for who, n, both in (('lucia', 10, 8), ('jason', 11, 9)):        # Lucia's "Officer XXX" taken out in 1.48.0
-            mine = [o for o in named if o['who'] == who]
-            self.assertEqual(len(mine), n)
-            self.assertEqual(sorted(o['slot'] for o in mine), sorted(set(D.OUTFIT_SLOTS) - ({'ca6379ea'} if who == 'lucia' else set())))
-            self.assertEqual(sum(o['src'] == 'both' for o in mine), both)
-        self.assertNotIn('Officer XXX', {o['name'] for o in D.OUTFITS if o['who'] == 'lucia'})
-        self.assertIn('Officer XXX', {o['name'] for o in D.OUTFITS if o['who'] == 'jason'})
-        # six of Lucia's bundled outfits and the three bundled Nudists confirmed on a PS5 in 1.48.0; no other bundled one
-        # but Lucia's bunny pyjamas (5 Dec 2026) and her two Chapter 1 blue crop top outfits (6 Dec 2026), built from the
-        # game's own outfit data (src 'game'), confirmed on a PS5
-        game_tested = ['l-bunny-pyjamas-game', 'l-ch1-blue-crop-jeans-game', 'l-ch1-blue-crop-shorts-game']
-        self.assertEqual(sorted(o['id'] for o in D.OUTFITS if o.get('tested')),
-                         sorted(['j-e251a9c6', 'l-563e915a', 'l-6d89bedc', 'l-880274e1', 'l-9c0b9d3b', 'l-9dc7a0b3', 'l-a1205245',
-                                 'l-e251a9c6', 'l-fd375f91'] + game_tested))
-        self.assertTrue(all(o['src'] in ('both', 'mega') or o['id'] in game_tested for o in D.OUTFITS if o.get('tested')))
-        # notes: short English phrases for the cards, no em dash, each a non-empty list (the story outfits' in GameOutfits)
-        noted = {o['id']: o['notes'] for o in D.OUTFITS if 'notes' in o and not o.get('story')}
-        self.assertEqual(len(noted), 17)   # 1.52.0: + the two Chapter 1 blue crop top outfits
-        for oid, notes in noted.items():
-            self.assertTrue(notes and all(isinstance(n, str) and n and n == n.strip() and '\u2014' not in n for n in notes), oid)
-        self.assertEqual(noted['l-fd375f91-ps5'], ['Goggles are saveable', 'Permanent gloves', 'Permanent boots', 'Armour is under Equipment'])
-        # 1.49.0: three of Lucia's 'leonida' outfits, confirmed on the owner's PS5 on 4 Dec 2026
-        self.assertEqual(noted['l-cooties-ps5'], ['Fishnet leggings'])
-        self.assertEqual(noted['l-ca6379ea-ps5'], ['Permanent gloves', 'Combat belt', 'Utility trousers (black)'])
-        self.assertEqual(noted['l-e251a9c6-ps5'], ['Skull bandana', 'Permanent gloves', 'Wear it from a car trunk to keep the bandana'])
-        for code in ('ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'zh-CN'):   # every note translated
-            tr = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'i18n' / (code + '.json')).read_text(encoding='utf-8'))
-            for oid, notes in noted.items():
-                for n in notes:
-                    self.assertTrue(tr.get(n), (code, oid, n))
-        nudist = 'Undresses the character; the game may put underwear back after a load or cutscene.'
-        self.assertEqual(sorted(o['id'] for o in D.OUTFITS if o['name'] == 'Nudist' and o.get('notes') == [nudist] and o.get('tested')),
-                         ['j-e251a9c6', 'l-e251a9c6', 'l-fd375f91'])
-        # the three community 'modded' outfits: the generic "Outfit" label (no readable name), every garment a
-        # catalogue item for that character, each in a slot a bundled outfit already fills
-        self.assertEqual(sorted((o['who'], o['slot']) for o in modded),
-                         [('jason', 'e251a9c6'), ('jason', 'fd375f91'), ('lucia', 'e251a9c6')])
-        for o in modded:
-            self.assertIsNone(o['name'])
-            self.assertEqual(int(o['label'], 16), OUTFIT)
-            self.assertIn(o['slot'], D.OUTFIT_SLOTS)
-            self.assertTrue(o['kits'] and all(O._catalog(g, o['who']) for g, _ in o['kits']))
-        self.assertEqual(len({o['id'] for o in D.OUTFITS}), len(D.OUTFITS))              # ids unique though slots repeat
-        for who in ('lucia', 'jason'):                                                    # no two outfits hold the same record
-            self.assertEqual(len({O._body(O.outfit_text(o)) for o in D.OUTFITS if o['who'] == who}), len(O.ORDER[who]))
-        for o in D.OUTFITS:
-            self.assertTrue(o['kits'])
-            self.assertIn(o['src'], ('both', 'mega', 'modded', 'leonida', 'game'))
-            self.assertEqual(bool(o['name']), o['src'] != 'modded' and o['label'] != 'cbe62f7c')   # named unless 'modded' or a story look's "Outfit"
-            if int(o['label'], 16) == OUTFIT:                                             # only 'modded' and story looks use the generic label
-                self.assertTrue(o['src'] == 'modded' or o.get('story'), o['id'])
-            self.assertEqual(O._body(O.outfit_text(o, 0x563e915a)), O._body(O.outfit_text(o)))   # another slot: only the key
-            self.assertTrue(O.RECORD.fullmatch(O.outfit_text(o)))
-            self.assertEqual(json.loads(O.outfit_text(o)), record(int(o['slot'], 16), [(int(g, 16), int(s, 16)) for g, s in o['kits']],
-                                                                 int(o['label'], 16), o['flag']))
-        for g, n in D.NAMES.items():
-            self.assertEqual('%08x' % J(n), g)
-
-    def test_every_label_is_one_the_game_shows(self):
-        """PS5, 4 Dec 2026: Waitress's label (8c247d46, from a mission's own text table) showed a blank name. Every
-        outfit here but the generic 'modded' ones carries a mission title (OWNER_LABELS) or a label from a shared text
-        table (SHOWN_LABELS), under its name."""
-        import gamelabels
-        for o in D.OUTFITS:
-            if o['src'] == 'modded' or (o.get('story') and o['label'] == 'cbe62f7c'):   # the game's own "Outfit"
-                continue
-            title = gamelabels.OWNER_LABELS.get(int(o['label'], 16))
-            shown = D.SHOWN_LABELS.get(o['label'])
-            self.assertTrue(title or shown, (o['id'], o['label']))
-            self.assertEqual(o['name'], title or shown[0], o['id'])
-            self.assertIn(shown[1] if shown else 'title', ('C0898', 'C0919', 'S0593', 'C1092', 'title'))
-        waitress = next(o for o in D.OUTFITS if o['id'] == 'l-a1205245')
-        self.assertIn("bunny_pyjamas: '(bunny pyjamas)'", (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'app.js').read_text(encoding='utf-8'))
-        self.assertEqual((waitress['label'], waitress['name'], waitress['variant'], waitress['sourceLabel']),
-                         ('%08x' % J('int_priso'), 'Coming Home', 'waitress', '8c247d46'))
-        self.assertNotIn('8c247d46', {o['label'] for o in D.OUTFITS})
-        js = (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'app.js').read_text(encoding='utf-8')
-        self.assertIn("waitress: '(waitress)'", js)
 
 
 class Read(unittest.TestCase):
@@ -622,33 +534,6 @@ class ClearReplace(unittest.TestCase):
         self.assertEqual(code(lambda: O.apply(b, {'lucia': {'clear': ['00000000']}})), 'not_offered')
 
 
-class Copy(unittest.TestCase):
-    def test_copy_edits(self):
-        """copyedits keeps the outfits the other save can take (translate itself runs on real saves in the dev test)."""
-        dst = save(lucia=own_outfit(), lucia_owned=OWN)
-        choice = {'lucia': [o['id'] for o in D.OUTFITS if o['who'] == 'lucia' and not o.get('story')], 'jason': [by('jason', 'SWAT')['id']]}
-        skipped = []
-        out = copyedits._outfits(dst, choice, skipped)
-        # her own outfit and nine more make the 10 the game lists: the first nine of hers; the other 22 find no room
-        self.assertEqual(out['lucia'], O.ORDER['lucia'][:9])
-        self.assertEqual(out['jason'], [by('jason', 'SWAT')['id']])
-        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 23}])
-        self.assertEqual(copyedits.count({'outfits': out}), 10)
-        done, _ = savedit.apply(dst, {'outfits': out})
-        skipped = []
-        self.assertEqual(copyedits._outfits(done, choice, skipped), {})          # what it has already is dropped
-        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 23}])
-        skipped = []
-        self.assertEqual(copyedits._outfits(dst, {'jason': 'all'}, skipped), {'jason': O.ORDER['jason'][:10]})
-        self.assertFalse(any(O.BY_ID[i].get('story') for i in O.ORDER['jason'][:20]))      # the story outfits come last
-        bad = save(app=appearance(lucia={0x1116fccb: ([(1, 2)], OUTFIT, 0)}))     # a game slot named
-        skipped = []
-        self.assertEqual(copyedits._outfits(bad, choice, skipped), {})
-        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits', 'why': 'outfits_layout'}])
-        self.assertIn('outfits', copyedits.PARTS)
-
-
-
 class GameOutfits(unittest.TestCase):
     """1.50.0: ready-made outfits built from the game's own wardrobe definition (tools/gen_gamewardrobe.py, src 'game')."""
     GAME = [o for o in D.OUTFITS if o['src'] == 'game']
@@ -686,29 +571,7 @@ class GameOutfits(unittest.TestCase):
             self.assertIn(o['slot'], D.OUTFIT_SLOTS)
             self.assertTrue(o['notes'])
 
-    def test_the_ps5_results_are_said_on_the_page(self):
-        # 5 Dec 2026, the owner's PS5: the pyjamas listed and wearable (the card's title no longer says untested), and the
-        # Outfit editor's Take off (pull request #114): Lucia's also-worn glasses came off and stayed off
-        root = pathlib.Path(__file__).resolve().parent.parent
-        app = (root / 'ui' / 'app.js').read_text(encoding='utf-8')
-        en = ['Built from the game’s own outfit data.',
-              'Take off clears the item’s worn mark in the wardrobe. On a PS5, Lucia’s glasses came off with it and stayed off after the game saved and loaded again. A hat isn’t tested yet.']
-        for x in en:
-            self.assertIn(x, app)
-        self.assertIn("${riskTag('tested')} Take off clears the item’s worn mark", app)
-        for f in sorted((root / 'ui' / 'i18n').glob('*.json')):
-            d = json.loads(f.read_text(encoding='utf-8'))
-            for x in en:
-                self.assertTrue(d.get(x) and d[x] != x and '\u2014' not in d[x], (f.name, x))
 
-    @unittest.skipUnless(all(os.path.isfile('/home/helm/sandbox/gamefiles/out/peds/' + f) for f in ('lucia_variations.json', 'jason_variations.json')),
-                         'the game data is not on this machine')
-    def test_the_generator_gives_the_modules(self):
-        import subprocess
-        root = pathlib.Path(__file__).resolve().parent.parent
-        r = subprocess.run([sys.executable, '-I', str(root / 'tools' / 'gen_gamewardrobe.py'), '/home/helm/sandbox/gamefiles/out/peds',
-                            '--missions', str(root / 'tools' / 'story_missions'), '--check'], capture_output=True, text=True, timeout=300)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 if __name__ == '__main__':

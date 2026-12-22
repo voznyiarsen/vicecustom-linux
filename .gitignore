@@ -1,36 +1,10 @@
-# runtime data: saves, backups and pairing files never belong in git
-data/
-build_out/
-dist/
 __pycache__/
 *.pyc
-*.spec
 .venv/
+dist/
+build/
+*.egg-info/
 .DS_Store
-# research notes, scratch work and save data never belong in this repo
-research*/
-dev_scratch/
+# local save data and runtime state never belong in git
+data/
 backups/
-screenshots/
-# the build marker scripts/package_release.sh writes into each package: a checkout never has one
-/build.json
-relay.token
-# local checkouts or downloads of the external hash database
-gta6-hash-database*/
-# local FTP files, MySQL credentials & server-only secrets
-FTP/
-MySQL/
-website/includes/webhook_secret.php
-website/includes/db_secret.php
-website/includes/garlic_secret.php
-# website runtime cache & temp saves
-website/cache/*.json
-website/cache/*.lock
-website/cache/tmp_saves/
-website/cache/relay_locks/
-website/cache/relay_rl/
-website/cache/relay_tmp/
-# local scratch/release staging files
-scratch/
-ui/mm-hq/
-NUL

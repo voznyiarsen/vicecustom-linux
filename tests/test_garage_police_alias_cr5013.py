@@ -175,32 +175,6 @@ class CR5013HeldBack(unittest.TestCase):
 @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
 class PageSendsTheLook(unittest.TestCase):
     """The page: a police row picked as a replacement sends "police": true; Add sends it as before."""
-    def test_replace_pick_and_edit(self):
-        app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        cut = lambda head: app[app.index(head):app.index('\n  }\n', app.index(head)) + 4]
-        script = r"""
-const S = {ga: {replaceFor: {file: 'F', spot: 'p:0', ident: '00001001'}}, garage: {F: {}}};
-const m = {model: '36f2d2cf', label: "'19 Buffalo", policeLook: true}, plain = {model: '16186345', label: 'Chavos XS'};
-const g = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}};
-const gaIndex = () => ({byId: new Map([[m.model, m], [plain.model, plain]])}), gaDraft = () => g, gaTidy = () => {}, gaCount = () => 1;
-""" + cut('  function gaReplacePick(') + cut('  function gaEdit(') + r"""
-const out = {};
-gaReplacePick('F', '36f2d2cf', true); out.police = gaEdit(g).replace; out.label = g.replace['p:0'].label;
-S.ga.replaceFor = {file: 'F', spot: 'p:0', ident: '00001001'};
-gaReplacePick('F', '36f2d2cf'); out.plain = gaEdit(g).replace;
-S.ga.replaceFor = {file: 'F', spot: 'p:0', ident: '00001001'};
-gaReplacePick('F', '16186345', true); out.noLook = gaEdit(g).replace;
-console.log(JSON.stringify(out));
-"""
-        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=60)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(json.loads(r.stdout), {
-            'police': [{'key': '00001001', 'model': '36f2d2cf', 'police': True}], 'label': "Police '19 Buffalo",
-            'plain': [{'key': '00001001', 'model': '36f2d2cf'}], 'noLook': [{'key': '00001001', 'model': '16186345'}]})
-        # the Add button's handler passes the row's police flag both ways (and, since 1.50.0, its police variant)
-        self.assertIn("gaReplacePick(s.file, b.dataset.id, b.dataset.police === '1', b.dataset.variant || '')", app)
-        # (1.54.0: and the police spec card's flag, garage.py POLICE SPEC)
-        self.assertIn("gaAdd(s.file, b.dataset.id, b.dataset.police === '1', b.dataset.variant || '', b.dataset.pspec === '1')", app)
 
 
 if __name__ == '__main__':

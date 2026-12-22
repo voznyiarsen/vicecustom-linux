@@ -328,63 +328,9 @@ class Adding(unittest.TestCase):
         self.assertEqual((car['model'], car['policeVariant']), ('%08x' % BISON1800, '%08x' % ALPHA))
 
 
-@unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
-class ThePage(unittest.TestCase):
-    def test_variant_rows(self):
-        app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        start = app.index('  function gaIndex(G) {')
-        code = app[start:app.index('\n  }\n', start) + 4]
-        keys = app[app.index('  const gaRowKey = '):app.index('\n', app.index('  const gaPickKey = ')) + 1]
-        script = code + keys + r"""
-const G = {properties: [], catalogue: [
-  {model: '98f65a5e', name: 'coquette4', label: 'Coquette D10', class: 'Sports', tag: 'garage_seen',
-   policeVariants: [{id: 'a5088879', label: 'Enforcer Coquette', ps5: 'someasshole', rows: 5, bytes: 582}]},
-  {model: '1044926f', name: 'tempesta', label: 'Tempesta', class: 'Supercars', tag: 'garage_seen', policeLook: true, policeVariants: []}]};
-const X = gaIndex(G);
-const rows = X.police.map(m => [m.label, m.variant || '', m.text.startsWith('police '), gaRowKey(m)]);
-console.log(JSON.stringify({rows, inList: X.models.filter(m => m.policeRow).length, pick: gaPickKey({model: '98f65a5e', police: true, variant: 'a5088879'})}));
-"""
-        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=60)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        out = json.loads(r.stdout)
-        self.assertEqual(sorted(out['rows']), [['Enforcer Coquette', 'a5088879', True, '98f65a5e:police:a5088879'],
-                                               ['Police Tempesta', '', True, '1044926f:police']])
-        self.assertEqual(out['pick'], '98f65a5e:police:a5088879')
-        # since 1.51.0 the police rows live in the Police & emergency section, not in Add a car's list
-        self.assertEqual(out['inList'], 0)
-        # since 1.51.0 a police variant needs no Experimental; still said tested or not
-        self.assertNotIn('.some(a => a.police && a.variant)) return true;', app)
-        self.assertIn("...(a.police && a.variant ? {variant: a.variant} : {})", app)
-        self.assertIn("save_no_police_variant:", app)
-
-    def test_every_language_has_the_sentences(self):
-        app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        en = ['Experimental', 'Tested on PS5', 'Not tested on a PS5 yet',
-              'Added by Vice Custom and tested on a PS5: delivered and working.',
-              'One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.',
-              'That police car isn’t one Vice Custom can add for this model.']
-        for s in en:
-            self.assertIn(s, app)
-            self.assertNotIn('—', s)
-        files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 12)
-        for f in files:
-            d = json.loads(f.read_text(encoding='utf-8'))
-            for s in en:
-                self.assertTrue(d.get(s), (f.name, s))
-                self.assertNotIn('—', d[s])
-                if 'someasshole' in s:
-                    self.assertIn('someasshole', d[s])
 
 
-class TheWords(unittest.TestCase):
-    def test_readme_and_credits(self):
-        readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-        credits = (ROOT / 'CREDITS.md').read_text(encoding='utf-8')
-        self.assertIn('the Enforcer Coquette, the Valiant Tempesta and the Alpha Bison (research by someasshole)', readme)
-        self.assertIn('The Enforcer Coquette tested on a PS5 by someasshole', readme)
-        self.assertIn('| **someasshole** |', credits)
-        self.assertIn('someasshole tested the Enforcer Coquette on a PS5.', credits)
+
 
 
 if __name__ == '__main__':

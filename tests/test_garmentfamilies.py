@@ -84,17 +84,6 @@ class Table(unittest.TestCase):
             self.assertIn(v[2], ('g', 't', 'd', None))
 
 
-class DisplayOnly(unittest.TestCase):
-    def test_only_the_catalogue_view_reads_it(self):
-        for f in ENGINE.glob('*.py'):
-            if f.name in ('garmentfamilies.py', 'items.py'):
-                continue
-            with self.subTest(f.name):
-                self.assertNotIn('garmentfamilies', f.read_text('utf-8'))
-        src = (ENGINE / 'items.py').read_text('utf-8')
-        self.assertEqual(src.count('garmentfamilies'), 5)    # the import, FAMILIES_PAGE, catalog()'s docstring, and _only_in's
-        self.assertIn("'onlyIn': ONLY_IN}", src)              # docstring and loop (ONLY_IN, 1.54.0: display only, sent with the catalogue)
-        self.assertEqual(src.count('FAMILIES_PAGE'), 2)
 
 
 if __name__ == '__main__':

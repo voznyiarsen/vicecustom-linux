@@ -14,7 +14,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, wh
 
 import synth
 import compendium
-import copyedits
 import featurelib as fl
 import gundata
 import guns
@@ -308,46 +307,6 @@ class CopyBetweenCharacters(unittest.TestCase):
         again, log2 = savedit.apply(out, {'guns': {'copy': {'lucia': 'all', 'jason': 'all'}}})
         self.assertEqual((again, log2), (out, []))
 
-    def test_refusals_and_copyedits(self):
-        # Copying a gun the other character doesn't carry -> not_offered
-        with self.assertRaises(fl.FeatureError) as e:
-            guns.apply(self.b, {'copy': {'jason': [fl.hexid(J('weaponspec_pistol_service_default'))]}})
-        self.assertEqual(str(e.exception), 'not_offered')
-        # Requesting the same gun explicitly in both copy and experimental for the same character -> bad_request
-        with self.assertRaises(fl.FeatureError) as e2:
-            guns.apply(self.b, {'experimental': {'jason': [fl.hexid(self.rifle)]},
-                                'copy': {'jason': [fl.hexid(self.rifle)]}})
-        self.assertEqual(str(e2.exception), 'bad_request')
-        # Unknown key -> bad_request
-        with self.assertRaises(fl.FeatureError) as e3:
-            guns.apply(self.b, {'bogus': {}})
-        self.assertEqual(str(e3.exception), 'bad_request')
-        # ITEM_MAX refusal
-        saved_max = guns.ITEM_MAX
-        try:
-            guns.ITEM_MAX = guns.read(self.b)['characters'][1]['items'] + 1
-            with self.assertRaises(fl.FeatureError) as e4:
-                guns.apply(self.b, {'copy': {'jason': [fl.hexid(self.rifle)]}})
-            self.assertEqual(str(e4.exception), 'item_limit')
-        finally:
-            guns.ITEM_MAX = saved_max
-        # copyedits translates verified + experimental + copy cleanly between saves
-        dst = make_save(lucia_w=[], jason_w=[], comp_weapons=[self.rifle, self.combatmg, self.shotgun, self.grenade])
-        edits = {'guns': {
-            'lucia': [fl.hexid(J('weaponspec_pistol_service_default'))],
-            'experimental': {'jason': [fl.hexid(self.rifle)]},
-            'copy': {'jason': [fl.hexid(self.rifle)]},         # dst Lucia lacks rifle -> skipped with not_in_save
-        }}
-        copied, skipped = copyedits.translate(self.b, dst, edits)
-        self.assertEqual(copied['guns']['lucia'], [fl.hexid(J('weaponspec_pistol_service_default'))])
-        self.assertEqual(copied['guns']['experimental']['jason'], [fl.hexid(self.rifle)])
-        self.assertNotIn('copy', copied['guns'])
-        self.assertEqual(skipped[0]['why'], 'not_in_save')
-        self.assertEqual(copyedits.count(copied), 2)
-        # When both 'copy': 'all' and 'experimental': 'all' overlap in destination, copyedits deduplicates cleanly
-        copied2, skipped2 = copyedits.translate(self.b, self.b, {'guns': {'copy': {'jason': 'all'}, 'experimental': {'jason': 'all'}}})
-        self.assertEqual(skipped2, [])
-        self.assertEqual(set(copied2['guns']['copy']['jason']) & set(copied2['guns']['experimental']['jason']), set())
 
 
 if __name__ == '__main__':

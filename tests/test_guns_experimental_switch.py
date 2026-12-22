@@ -88,36 +88,9 @@ class Page(unittest.TestCase):
     def setUpClass(cls):
         cls.js = UI.read_text(encoding='utf-8')
 
-    def test_the_line(self):
-        self.assertIn("const GUNS_EXP_LINE = '%s';" % LINE, self.js)
 
-    def test_gun_adds_wait_for_the_switch(self):
-        sec = cut(self.js, '  function gunsSection(s, d) {', '\n  // ---- standout weapons')
-        self.assertIn("riskTag('experimental')", sec)
-        self.assertNotIn('show up in the loadout', sec)
-        self.assertNotIn('weapon wheel yet', self.js)
-        self.assertIn('data-guns-exp', sec)
-        self.assertIn("const adds = expOn ? `<div class=\"fields\">${rows}</div>${copySection}${expSection}` : '';", sec)
-        self.assertIn("${expOn ? standout + legendary : ''}${armory}", sec)   # standout and legendary weapons wait too (1.53.1); finishes, parts and discovery stay
-        done = cut(self.js, "    if (a === 'guns-complete' || a === 'guns-complete-clear') {", "    if (a === 'guns-all'")
-        self.assertIn('gunsExpOn(s.file)', done)
-        wd = cut(self.js, '  function wdOffered(', '\n  // a weapon variant')
-        self.assertIn('if (!wdExp() && !wdPicks(file, who).some(', wd)
 
-    @unittest.skipUnless(shutil.which('node'), 'Node is not on this computer')
-    def test_switch(self):
-        helpers = cut(self.js, '  const gunPicksOf = ', '\n  // the armory switches')
-        sw = cut(self.js, "  const GUNS_EXP_KEY = ", "\n  // the armory switches")
-        helpers = helpers.replace(sw, '')
-        out = json.loads(subprocess.run(['node', '-e', NODE % (helpers, sw)], capture_output=True, text=True, check=True).stdout)
-        self.assertEqual(out, {'off': False, 'withPicks': True, 'armoryOnly': False, 'kept': True})
 
-    def test_translated(self):
-        for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
-            d = json.loads(f.read_text('utf-8'))
-            for t in TEXTS:
-                self.assertTrue(d.get(t), (f.name, t[:40]))
-                self.assertNotIn('—', d[t])
 
 
 if __name__ == '__main__':

@@ -202,11 +202,6 @@ class Page(unittest.TestCase):
              'gave them only a finish. Not confirmed on a PS5 yet: in a test, a Kozlov KVGA-{4} added for Lucia wasn’t found '
              'in her car’s trunk.']
 
-    def test_the_page_names_them(self):
-        js = (self.ROOT / 'ui' / 'app.js').read_text('utf-8')
-        self.assertIn('c.finishOnly', js)
-        self.assertIn(': these guns may not work in the game', js)
-        self.assertIn(self.TEXTS[2], js)
 
     def test_translated(self):
         for f in sorted((self.ROOT / 'ui' / 'i18n').glob('*.json')):

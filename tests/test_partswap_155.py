@@ -326,47 +326,8 @@ class ThreeD(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
-    def test_clear_and_foreign_files(self):
-        out = self.node("""const A = R.aaaaaaaa, B = R.bbbbbbbb;
-const a = G.assemble(A, 0, 'web', {clear: ['e7a4b1f5']}), w = G.assemble(A, 0, 'web', {clear: ['5fbd8e4d']});
-console.log(JSON.stringify({a: urls(a.files), hidden: a.hidden, changed: a.changed, w: urls(w.files),
-  f: urls(G.foreignFiles(B, '33330000', 'web')), hd: urls(G.foreignFiles(B, '33330000', 'hd')), d: urls(G.foreignFiles(B, '44440000')),
-  none: G.foreignFiles(null, '33330000'), bad: G.foreignFiles(B, 'zz')}));""")
-        # the car's own bumper comes off (its hidden body node back), nothing else changes
-        self.assertEqual(out['a'], [['garage/a/body.glb', 'body', False, False], ['garage/a/w.glb', 'wheel', False, False]])
-        self.assertEqual(out['hidden'], [])
-        self.assertTrue(out['changed'])
-        # wheels taken off stay as hidden references, so the other car's wheels go on their bones
-        self.assertEqual(out['w'], [['garage/a/body.glb', 'body', False, False], ['garage/a/bf.glb', 'part', False, False], ['garage/a/w.glb', 'wheel', False, True]])
-        self.assertEqual(out['f'], [['garage/b/xb.glb', 'part', True, False]])
-        self.assertEqual(out['hd'], [['hd/garage/b/xb.glb', 'part', True, False]])
-        self.assertEqual(out['d'], [['garage/b/d.glb', 'decal', True, False]])
-        self.assertEqual((out['none'], out['bad']), ([], []))
 
 
-class ThePage(unittest.TestCase):
-    def test_request_and_labels(self):
-        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-        viewer = (ROOT / 'ui' / 'viewer3d.js').read_text('utf-8')
-        # the request: partSwaps beside mods, a slot the mods name left to them, Experimental with them
-        self.assertIn("...(partSwaps.length ? {partSwaps} : {})", app)
-        self.assertIn("!(sl in (g.mods?.[key] || {}))", app)
-        self.assertIn("Object.keys(g.swaps || {}).length ||", app)
-        self.assertIn("/api/garage/partswap?model=", app)
-        # every part shows its grade in words; the section says experimental, not tested on a PS5, keep a backup
-        for t in ("fits: 'Fits'", "mayNotShow: 'May not show'", "unsupported: 'Can’t be fitted'",
-                  'Experimental, not tested on a PS5: keep a backup of your save. A part made for another car may not show',
-                  "save_partswap_unsupported"):
-            self.assertIn(t, app)
-        # an unsupported part has no Fit button
-        self.assertIn("${x.grade === 'unsupported' ? '' : `<button", app)
-        # the 3D view puts another car's part on this car's own bones
-        self.assertIn('export function fitForeign(car)', viewer)
-        self.assertIn('fitForeign(car);', viewer)
-        for f in ('app.js', 'garage3d.js', 'viewer3d.js'):
-            r = subprocess.run(['node', '--check', str(ROOT / 'ui' / f)], capture_output=True, text=True) if shutil.which('node') else None
-            if r:
-                self.assertEqual(r.returncode, 0, r.stderr)
 
 
 if __name__ == '__main__':

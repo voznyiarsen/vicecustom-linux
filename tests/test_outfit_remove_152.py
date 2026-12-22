@@ -175,72 +175,17 @@ const oeStaged = (file, who, slot) => { const pl = ofPlaces(file, who);
              {'slot': '6d89bedc', 'empty': False, 'leftover': True, 'listed': True, 'kits': [], 'label': 'e4cdbfa1', 'flag': 0},
              {'slot': 'a1205245', 'empty': True, 'leftover': False, 'listed': False, 'kits': [], 'label': '00000000', 'flag': 0}]
 
-    def test_removed_reads_empty_and_free_in_the_outfit_editor(self):
-        o = self.run_js(r"""
-out.before = [oeNow('f', 'lucia', C, '563e915a') !== null, oeFree('f', 'lucia', C, SL[0])];
-ofSetDraft('f', 'lucia', [], ['563e915a']);
-out.after = [oeNow('f', 'lucia', C, '563e915a'), oeFree('f', 'lucia', C, SL[0]), oeFree('f', 'lucia', C, SL[1]), oeFree('f', 'lucia', C, SL[2])];
-""", slots=self.SLOTS)
-        self.assertEqual(o['before'], [True, False])
-        self.assertEqual(o['after'], [None, True, True, False])          # removed: empty; a leftover: free; slot 6: never
 
-    def test_the_outfit_being_worn_is_never_gone(self):
-        o = self.run_js(r"""
-C.worn = ['563e915a'];
-ofSetDraft('f', 'lucia', [], ['563e915a']);                 // a Remove an older version saved for the worn slot
-out.r = [oeNow('f', 'lucia', C, '563e915a') !== null, oeFree('f', 'lucia', C, SL[0])];
-""", slots=self.SLOTS)
-        self.assertEqual(o['r'], [True, False])
 
-    def test_a_new_outfit_takes_over_the_remove_and_undo_puts_it_back(self):
-        o = self.run_js(r"""
-ofSetDraft('f', 'lucia', [], ['563e915a']);
-oeSet('f', 'lucia', '563e915a', {kits: [['ae5dbc02', '44e21c90']], label: 'cbe62f7c', flag: 0});
-out.set = [ofClears('f', 'lucia'), draftOf('f').outfitEditor.lucia.slots['563e915a'].kits.length, out.toast || null];
-oeUndoStep('f');
-out.undone = [ofClears('f', 'lucia'), Object.keys(draftOf('f').outfitEditor.lucia?.slots || {})];
-""", slots=self.SLOTS)
-        self.assertEqual(o['set'], [[], 1, None])                         # never both (outfit_slot_twice), no refusal toast
-        self.assertEqual(o['undone'], [['563e915a'], []])
 
-    def test_a_replace_still_belongs_to_saved_outfits(self):
-        o = self.run_js(r"""
-ofSetDraft('f', 'lucia', ['l-x'], ['563e915a'], {'l-x': '563e915a'});
-oeSet('f', 'lucia', '563e915a', null);
-out.r = [out.toast, ofClears('f', 'lucia')];
-""", slots=self.SLOTS)
-        self.assertEqual(o['r'], ['Saved outfits is changing this outfit. Undo it there first.', ['563e915a']])
 
-    def test_clear_picks_keeps_the_removes(self):
-        app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        none = block(app, "    else if (a === 'of-none') {", '    wdRender(true);')
-        self.assertIn('ofSetDraft(s.file, who, [], ofClears(s.file, who).filter(', none)
 
 
 class PageWords(unittest.TestCase):
     def setUp(self):
         self.app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
 
-    def test_both_views_and_the_counts(self):
-        self.assertIn("if (r.by === 'clear') return {o: null, kits: [], label: null};", self.app)       # Your outfit slots
-        self.assertIn("return slot in d ? d[slot] : oeGone(file, who, slot) ? null : oeOrig(c, slot); };", self.app)   # the editor
-        for f in ("owned: ready.filter(o => ofHas(c, o)).length,", "const ofCan = (c, o) => !ofHas(c, o) &&"):
-            self.assertIn(f, self.app)
-        self.assertNotIn("o.state === 'has' ? 'Already", self.app)
 
-    def test_a_refused_outfit_says_which_and_opens_it(self):
-        # 1.53.0: the refusal is a problem card, its Why the outfit's own words and its fix the way to it
-        self.assertIn("const oe = oeErrHtml(e);", self.app)
-        self.assertIn("whyHtml: oe, fixHtml: oe ? oeFixButton(e) : ''", self.app)
-        self.assertIn("jobProblem({...job.error, slot: job.error?.slot || job.slotFile", self.app)
-        self.assertIn('data-act="oe-goto"', self.app)
-        self.assertIn("if (a === 'oe-goto' || a === 'oe-allow-goto') {", self.app)
-        self.assertIn("if (d.outfitEditor && !opts.checked) {", self.app)            # the editor's check before Save edits
-        for w in ('Lucia', 'Jason'):
-            for t in ('%s’s Outfit {0} can’t be saved yet.' % w, 'Take it off, or put back the rest of the game outfit it comes with.',
-                      'Open this outfit in the Outfit editor', 'Its slot is free: dress the character here to make a new outfit in it.'):
-                for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
-                    self.assertTrue(json.loads(f.read_text('utf-8')).get(t), (f.name, t))
 
 
 if __name__ == '__main__':

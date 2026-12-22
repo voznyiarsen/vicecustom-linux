@@ -330,19 +330,6 @@ eval(take('  const gaDraft =', "  // the save's data, indexed once") + `
 '''
 
 
-@unittest.skipUnless(__import__('shutil').which('node'), 'Node.js is not installed')
-class Page(unittest.TestCase):
-    def test_round_trip(self):
-        import subprocess
-        root = pathlib.Path(__file__).resolve().parents[1]
-        r = subprocess.run(['node', '-e', UI_SCRIPT, str(root / 'ui' / 'app.js')], capture_output=True, text=True, timeout=60)
-        self.assertEqual(r.returncode, 0, r.stderr)
-
-    def test_the_page_has_them(self):
-        app = (pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js').read_text('utf-8')
-        for s in ('data-ga-pspec=', 'data-pspec="1"', "['police_spec', 'Police spec (unmarked)']", 'function gaGameStandouts',
-                  'GA_OVERSIZED', 'GA_CALL_TESTED', 'military:', 'gamebuild:'):
-            self.assertIn(s, app)
 
 
 VEHICLES = '/home/helm/sandbox/gamefiles/out/vehicles/vehicles/vehicles.json'

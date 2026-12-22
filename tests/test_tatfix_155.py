@@ -84,14 +84,7 @@ class PageLine(unittest.TestCase):
     def setUp(self):
         self.js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
 
-    def test_tattoo_left_line(self):
-        m = re.search(r"tattoo_left: f => `([^`]*)`", self.js)
-        self.assertIsNotNone(m)
-        self.assertIn('the Remove button leaves it', m.group(1))
-        self.assertNotIn('takes it out', m.group(1))
 
-    def test_not_counted_as_odd(self):
-        self.assertTrue("f.flag !== 'worn_not_owned' && f.flag !== 'tattoo_left'" in self.js, "f.flag !== 'worn_not_owned' && f.flag !== 'tattoo_left'")
 
 
 # ---------------------------------------------------------------- 1.55.0: the Remove button takes a tattoo's kits too
@@ -192,13 +185,7 @@ class PageWiring(unittest.TestCase):
     def setUp(self):
         self.js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
 
-    def test_other_tattoos_are_listed_and_only_taken_off(self):
-        self.assertTrue('+ ttOtherList(s, who)' in self.js, '+ ttOtherList(s, who)')
-        self.assertTrue("el.checked ? (both || other ? null : 'add')" in self.js, "el.checked ? (both || other ? null : 'add')")
-        self.assertTrue('c?.otherHave?.[item]' in self.js, 'c?.otherHave?.[item]')
 
-    def test_tattoo_worn_line(self):
-        self.assertTrue('tattoo_worn: f =>' in self.js, 'tattoo_worn: f =>')
 
 
 if __name__ == '__main__':
