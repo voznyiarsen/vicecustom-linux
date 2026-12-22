@@ -107,7 +107,7 @@ Rows marked "removed (by design)" are excluded from the window/CLI target (see K
 
 | User action (old UI) | Engine key / function | Limits / values | Exp | CLI now | Window now |
 |---|---|---|---|---|---|
-| Completion parts (checklist-backed) | `completion.<key>` keys: `savedit.COMPLETION_KEYS` (compendium,discovery,challenges,gyms,activities,robberies,fencing,activities2,hoops,vehicles,collectibles,tasks,gangs,sidemissions,stuntDiscovery,cheats,missedEvents,awards,storyFixes,hideoutWatches,heistPrep) | choice shape per module | some parts experimental (e.g. gang clear) | `apply` only | no |
+| Completion parts (checklist-backed) | `completion.<key>` keys: `savedit.COMPLETION_KEYS` (compendium,discovery,challenges,gyms,activities,robberies,fencing,activities2,hoops,vehicles,collectibles,tasks,gangs,sidemissions,stuntDiscovery,cheats,missedEvents,awards,storyFixes,hideoutWatches,heistPrep) | choice shape per module | some parts experimental (e.g. gang clear) | `apply` only | Completion page (per-key toggle + choice) |
 | 100% / recompute checklist | `checklist.apply` auto-runs when completion parts changed | recompute | no | `apply` side effect | no |
 | Stats editing (featured/raw stat rows) | `stats` (`_apply_stats`) | group/row/base/qual/owner/value; type ranges; money-mirror rows protected | no (but sensitive) | `apply` only | searchable featured-stats table with value editor (pending edits) |
 | Raw save browser edits | `raw` (`savebrowse.apply`) | path/value edits; stale/invalid refused | **power-user / risky** | `apply` only | Raw page (section/path/value form, experimental) |

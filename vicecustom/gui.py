@@ -728,7 +728,7 @@ class MainWindow(QMainWindow):
 
     def _build_pages(self):
         # Page instances in schema order. We create all; experimental visibility handled.
-        page_classes = [MoneyPage, AmmoPage, ConsumablesPage, GaragePage, WorldPage, StatsPage, RawPage]
+        page_classes = [MoneyPage, AmmoPage, ConsumablesPage, GaragePage, WorldPage, CompletionPage, StatsPage, RawPage]
         # Add generic placeholder pages for remaining schema-declared pages so schema/page test passes
         # and every edit key is reachable. These are structured JSON-less raw-key editors.
         known = {p.page_id for p in page_classes}
@@ -1089,6 +1089,8 @@ class MainWindow(QMainWindow):
                 for k, (c, was, _name) in page.region_checks.items():
                     c.blockSignals(True); c.setChecked(was); c.blockSignals(False)
                 page.teleport_combo.blockSignals(True); page.teleport_combo.setCurrentIndex(0); page.teleport_combo.blockSignals(False)
+            elif isinstance(page, CompletionPage):
+                page.reset_to_loaded()
             elif isinstance(page, StatsPage):
                 page.clear_all()
             elif isinstance(page, RawPage):
@@ -1225,6 +1227,69 @@ class MainWindow(QMainWindow):
 
     def _about(self):
         QMessageBox.about(self, 'About Vice Custom', ABOUT)
+
+
+class CompletionPage(PageBase):
+    page_id = 'completion'
+    label = 'Completion'
+    handles = ('completion',)
+
+    def _build(self):
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel('Set completion parts. Common choice is "all" (or true) for supported modules.'))
+        self.filter_edit = QLineEdit()
+        self.filter_edit.setPlaceholderText('Filter completion key…')
+        self.filter_edit.textChanged.connect(self._refilter)
+        lay.addWidget(self.filter_edit)
+        self.rows = []
+        self.checks = {}
+        self.box = QVBoxLayout()
+        w = QWidget(); w.setLayout(self.box)
+        scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setWidget(w)
+        lay.addWidget(scroll, 1)
+
+    def _load(self):
+        while self.box.count():
+            item = self.box.takeAt(0)
+            if item.widget(): item.widget().deleteLater()
+        self.checks = {}
+        keys = (self.schema or {}).get('completionKeys') or api.schema('completionKeys')['completionKeys']
+        for key in keys:
+            row = QHBoxLayout()
+            cb = QCheckBox(key)
+            cb.toggled.connect(self.main._on_edit_changed)
+            row.addWidget(cb)
+            mode = QComboBox()
+            mode.addItem('all / true', 'all')
+            mode.addItem('true', True)
+            mode.addItem('recompute (overall)', 'recompute')
+            row.addWidget(mode)
+            row.addStretch(1)
+            w = QWidget(); w.setLayout(row)
+            w.setProperty('ckey', key)
+            self.box.addWidget(w)
+            self.checks[key] = (cb, mode, w)
+        self.box.addStretch(1)
+
+    def _refilter(self, text):
+        t = (text or '').lower()
+        for key, (_cb, _mode, w) in self.checks.items():
+            w.setVisible(not t or t in key.lower())
+
+    def collect(self):
+        comp = {}
+        for key, (cb, mode, _w) in self.checks.items():
+            if cb.isChecked():
+                comp[key] = mode.currentData()
+        if not comp:
+            return []
+        return [PendingEdit('completion', 'completion', 'Completion', {'completion': comp},
+                            'Completion: ' + ', '.join(comp.keys()))]
+
+    def reset_to_loaded(self):
+        for cb, mode, _w in self.checks.values():
+            cb.blockSignals(True); cb.setChecked(False); cb.blockSignals(False)
+            mode.setCurrentIndex(0)
 
 
 class RawPage(PageBase):

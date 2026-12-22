@@ -210,3 +210,21 @@ def test_window_raw_fix_inventory_dict(qtbot, origin):
     qtbot.waitUntil(lambda: len(win.collect_pending()) > 0)
     gui_body = win._merged_body()
     assert gui_body == api.build_fix_inventory()
+
+
+def test_window_completion_dict(qtbot, origin):
+    _root, data = origin
+    win = MainWindow(auto_detect=False)
+    win._sync = True
+    qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+    page = win.page_by_id('completion')
+    assert page is not None
+    # pick first key
+    key = next(iter(page.checks.keys()))
+    cb, mode, _w = page.checks[key]
+    cb.setChecked(True)
+    mode.setCurrentIndex(0)  # all
+    qtbot.waitUntil(lambda: len(win.collect_pending()) > 0)
+    gui_body = win._merged_body()
+    assert gui_body == {'completion': {key: 'all'}}
