@@ -167,3 +167,31 @@ def test_window_edits_match_cli(qtbot, consum_origin):
     gui_body = win._merged_body()
     cli_body = api.build_set_edits(win.handle['jsav'], [('consumables.zombix.lucia', '1')])
     assert gui_body == cli_body
+
+
+def test_window_stats_dict_matches_api(qtbot, origin, monkeypatch):
+    _root, data = origin
+    win = MainWindow(auto_detect=False)
+    win._sync = True
+    qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+    page = win.page_by_id('stats')
+    assert page is not None
+    # If synthetic save has no featured stats, inject a fake row to test the page logic.
+    if not page.rows:
+        page.rows = [{
+            'id': 'test:grp:0', 'specId': 'test', 'category': 'cat', 'label': 'Test stat — lucia',
+            'baseLabel': 'Test stat', 'owner': 'lucia', 'ownerNum': 1,
+            'group': '$0x085ee24c', 'row': 0, 'base': 1, 'qual': 0,
+            'type': 'int32', 'value': 10, 'risk': 'caution', 'max': 99, 'maxWhy': '',
+        }]
+        page._render()
+    row = page.rows[0]
+    page.table.setCurrentRow(0)
+    new_val = (row['value'] or 0) + 1
+    page.value_spin.setText(str(new_val))
+    page._set_selected()
+    qtbot.waitUntil(lambda: len(win.collect_pending()) > 0)
+    gui_body = win._merged_body()
+    expected = api.build_stats_edit(row, new_val)
+    assert gui_body == expected

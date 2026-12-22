@@ -728,7 +728,7 @@ class MainWindow(QMainWindow):
 
     def _build_pages(self):
         # Page instances in schema order. We create all; experimental visibility handled.
-        page_classes = [MoneyPage, AmmoPage, ConsumablesPage, GaragePage, WorldPage]
+        page_classes = [MoneyPage, AmmoPage, ConsumablesPage, GaragePage, WorldPage, StatsPage]
         # Add generic placeholder pages for remaining schema-declared pages so schema/page test passes
         # and every edit key is reachable. These are structured JSON-less raw-key editors.
         known = {p.page_id for p in page_classes}
@@ -1036,6 +1036,9 @@ class MainWindow(QMainWindow):
                     c.blockSignals(True); c.setChecked(was); c.blockSignals(False)
             elif pe.field == 'world.teleport':
                 page.teleport_combo.setCurrentIndex(0)
+        elif isinstance(page, StatsPage):
+            if pe.field == 'stats':
+                page.clear_all()
         elif isinstance(page, GenericEditPage):
             page.remove_field(pe.field)
         else:
@@ -1082,6 +1085,8 @@ class MainWindow(QMainWindow):
                 for k, (c, was, _name) in page.region_checks.items():
                     c.blockSignals(True); c.setChecked(was); c.blockSignals(False)
                 page.teleport_combo.blockSignals(True); page.teleport_combo.setCurrentIndex(0); page.teleport_combo.blockSignals(False)
+            elif isinstance(page, StatsPage):
+                page.clear_all()
             elif isinstance(page, GenericEditPage):
                 page.clear_all()
             else:
@@ -1214,6 +1219,109 @@ class MainWindow(QMainWindow):
 
     def _about(self):
         QMessageBox.about(self, 'About Vice Custom', ABOUT)
+
+
+class StatsPage(PageBase):
+    page_id = 'stats'
+    label = 'Stats'
+    handles = ('stats',)
+
+    def _build(self):
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel('Featured stats (current values shown). Set a new value only for rows you want to change.'))
+        self.filter_edit = QLineEdit()
+        self.filter_edit.setPlaceholderText('Filter by name/category/owner…')
+        self.filter_edit.textChanged.connect(self._refilter)
+        lay.addWidget(self.filter_edit)
+        self.table = QListWidget()
+        lay.addWidget(self.table, 1)
+        form = QHBoxLayout()
+        form.addWidget(QLabel('New value for selected row:'))
+        self.value_spin = QLineEdit()
+        self.value_spin.setPlaceholderText('number / true / false')
+        form.addWidget(self.value_spin)
+        self.set_btn = QPushButton('Set pending change')
+        self.set_btn.clicked.connect(self._set_selected)
+        form.addWidget(self.set_btn)
+        self.clear_btn = QPushButton('Clear selected change')
+        self.clear_btn.clicked.connect(self._clear_selected)
+        form.addWidget(self.clear_btn)
+        lay.addLayout(form)
+        self.rows = []
+        self.pending_by_id = {}
+
+    def _load(self):
+        self.rows = api.stats_rows(self.handle['jsav']) if self.handle else []
+        self.pending_by_id = {}
+        self._render()
+
+    def _render(self):
+        self.table.clear()
+        t = (self.filter_edit.text() or '').lower()
+        for row in self.rows:
+            label = '%s | %s | %s = %s%s' % (row['category'], row['label'], row['type'], row['value'],
+                                               '  [max %s]' % row['max'] if row.get('max') is not None else '')
+            if row['id'] in self.pending_by_id:
+                label += '  -> pending %s' % self.pending_by_id[row['id']]['newValue']
+            if t and t not in label.lower():
+                continue
+            item = QListWidgetItem(label)
+            item.setData(Qt.UserRole, row)
+            self.table.addItem(item)
+
+    def _refilter(self, _):
+        self._render()
+
+    def _selected_row(self):
+        item = self.table.currentItem()
+        return item.data(Qt.UserRole) if item else None
+
+    def _set_selected(self):
+        row = self._selected_row()
+        if not row:
+            return
+        raw = self.value_spin.text().strip()
+        if raw == '':
+            return
+        if row['type'] == 'bool':
+            val = raw.lower() in ('1', 'true', 'yes', 'on')
+        elif row['type'] == 'float':
+            val = float(raw)
+        else:
+            val = int(raw)
+        # store
+        change = {
+            'group': row['group'], 'row': row['row'], 'base': row['base'], 'qual': row['qual'],
+            'owner': row['ownerNum'], 'value': row['value'], 'newValue': val,
+            'label': row.get('label') or row.get('baseLabel') or '',
+        }
+        self.pending_by_id[row['id']] = change
+        self._render()
+        self.main._on_edit_changed()
+
+    def _clear_selected(self):
+        row = self._selected_row()
+        if not row:
+            return
+        self.pending_by_id.pop(row['id'], None)
+        self._render()
+        self.main._on_edit_changed()
+
+    def clear_all(self):
+        self.pending_by_id = {}
+        self._render()
+
+    def reset_to_loaded(self):
+        self._load()
+
+    def collect(self):
+        if not self.pending_by_id:
+            return []
+        changes = list(self.pending_by_id.values())
+        summary = '; '.join('%s=%s' % (c['label'], c['newValue']) for c in changes[:4])
+        if len(changes) > 4:
+            summary += ' … (%d changes)' % len(changes)
+        return [PendingEdit('stats', 'stats', 'Stats', {'stats': changes}, summary)]
 
 
 class GenericEditPage(PageBase):

@@ -14,6 +14,7 @@ __all__ = [
     'preview', 'apply_edits', 'build_set_edits', 'money_change', 'ammo_change', 'fleet_edits',
     'world_edits', 'consumables_edits', 'backups', 'restore', 'schema', 'SECTIONS',
     'EDIT_KEYS', 'WINDOW_PAGES', 'window_pages', 'handled_edit_keys', 'merge_edits',
+    'stats_rows', 'build_stats_edit',
 ]
 
 SECTIONS = ('money', 'ammo', 'items', 'consumables', 'garage', 'world', 'map', 'stats', 'completion')
@@ -244,6 +245,35 @@ def _section_consumables(jsav):
 def _section_stats(jsav):
     txt = savedit.section(jsav, money.SEC_STAT)
     return {'featured': savedit.featured(txt)}
+
+
+def stats_rows(jsav):
+    """Flat list of featured stat rows for the window (each row is editable as a stat change)."""
+    txt = savedit.section(jsav, money.SEC_STAT)
+    out = []
+    for spec in savedit.featured(txt):
+        for e in spec['entries']:
+            owner = {0: 'total', 1: 'lucia', 2: 'jason'}.get(e['owner'], str(e['owner']))
+            label = '%s — %s' % (spec['label'], owner)
+            out.append({
+                'id': '%s:%s:%s' % (spec['id'], e['group'], e['row']),
+                'specId': spec['id'], 'category': spec.get('category'), 'label': label,
+                'baseLabel': spec['label'], 'owner': owner, 'ownerNum': e['owner'],
+                'group': e['group'], 'row': e['row'], 'base': e['base'], 'qual': e['qual'],
+                'type': e['type'], 'value': e['value'], 'risk': spec.get('risk'),
+                'max': spec.get('max'), 'maxWhy': spec.get('maxWhy'),
+            })
+    return out
+
+
+def build_stats_edit(row, new_value):
+    """Build a savedit stats change from a stats_rows() row and a new value."""
+    change = {
+        'group': row['group'], 'row': row['row'], 'base': row['base'], 'qual': row['qual'],
+        'owner': row['ownerNum'], 'value': row['value'], 'newValue': new_value,
+        'label': row.get('label') or row.get('baseLabel') or '',
+    }
+    return {'stats': [change]}
 
 
 def _section_completion(jsav):

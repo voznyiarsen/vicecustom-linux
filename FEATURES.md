@@ -109,7 +109,7 @@ Rows marked "removed (by design)" are excluded from the window/CLI target (see K
 |---|---|---|---|---|---|
 | Completion parts (checklist-backed) | `completion.<key>` keys: `savedit.COMPLETION_KEYS` (compendium,discovery,challenges,gyms,activities,robberies,fencing,activities2,hoops,vehicles,collectibles,tasks,gangs,sidemissions,stuntDiscovery,cheats,missedEvents,awards,storyFixes,hideoutWatches,heistPrep) | choice shape per module | some parts experimental (e.g. gang clear) | `apply` only | no |
 | 100% / recompute checklist | `checklist.apply` auto-runs when completion parts changed | recompute | no | `apply` side effect | no |
-| Stats editing (featured/raw stat rows) | `stats` (`_apply_stats`) | group/row/base/qual/owner/value; type ranges; money-mirror rows protected | no (but sensitive) | `apply` only | no (read-only featured stats shown) |
+| Stats editing (featured/raw stat rows) | `stats` (`_apply_stats`) | group/row/base/qual/owner/value; type ranges; money-mirror rows protected | no (but sensitive) | `apply` only | searchable featured-stats table with value editor (pending edits) |
 | Raw save browser edits | `raw` (`savebrowse.apply`) | path/value edits; stale/invalid refused | **power-user / risky** | `apply` only | no |
 | Quick Boost presets (Starter God / Max All Money / Max Lucia&Jason / Full Ammo & Items / Full Map & Radio) | composition of money/ammo/consumables/stats/world/map edits | same as underlying edits | no (composed) | user can do via `apply`/`set` combos; no named preset command | no |
 | "Fix a problem" repair actions (inventory/variants/tools/shop-cosmetics/clear trunk outfits) | `fixInventory`,`fixVariants`,`giveTools`,`removeItems`,`clearTrunkOutfits` | per module | fixInventory experimental | `apply` only | no |
